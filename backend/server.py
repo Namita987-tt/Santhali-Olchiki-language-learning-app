@@ -1,116 +1,135 @@
 import asyncio
-from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
-import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
+import os
+from contextlib import suppress
+from urllib.parse import urlparse
 
+from core import db, client, logger  # loads .env first
+from fastapi import FastAPI, APIRouter, Request
+from fastapi.responses import JSONResponse
+from pymongo import ASCENDING, DESCENDING, IndexModel
+from starlette.middleware.cors import CORSMiddleware
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+from auth_routes import router as auth_router
+from content_routes import router as content_router
+from progress_routes import router as progress_router
+from user_routes import router as user_router
+from admin_routes import router as admin_router
+from seed import seed_all, seed_admin
+from storage import init_storage
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
-# One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
 INDEXES: dict[str, list[IndexModel]] = {
-    "status_checks": [
-        IndexModel([("id", ASCENDING)], name="id", unique=True),
-        IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
-    ],
+    "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True),
+              IndexModel([("email", ASCENDING)], name="email", unique=True)],
+    "user_sessions": [IndexModel([("session_token", ASCENDING)], name="session_token", unique=True),
+                      IndexModel([("expires_at", ASCENDING)], name="expires_ttl", expireAfterSeconds=0)],
+    "password_reset_tokens": [IndexModel([("token", ASCENDING)], name="token", unique=True),
+                              IndexModel([("expires_at", ASCENDING)], name="expires_ttl", expireAfterSeconds=0),
+                              IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "login_attempts": [IndexModel([("identifier", ASCENDING)], name="identifier")],
+    "vocabulary": [IndexModel([("vocab_id", ASCENDING)], name="vocab_id", unique=True),
+                   IndexModel([("category", ASCENDING), ("order", ASCENDING)], name="category_order"),
+                   IndexModel([("status", ASCENDING)], name="status"),
+                   IndexModel([("english", ASCENDING)], name="english"),
+                   IndexModel([("updated_at", DESCENDING)], name="updated_desc"),
+                   IndexModel([("source", ASCENDING)], name="source")],
+    "categories": [IndexModel([("category_id", ASCENDING)], name="category_id", unique=True)],
+    "units": [IndexModel([("unit_id", ASCENDING)], name="unit_id", unique=True),
+              IndexModel([("course_slug", ASCENDING), ("order", ASCENDING)], name="course_order")],
+    "lessons": [IndexModel([("lesson_id", ASCENDING)], name="lesson_id", unique=True),
+                IndexModel([("course_slug", ASCENDING), ("unit_id", ASCENDING)], name="course_unit")],
+    "questions": [IndexModel([("question_id", ASCENDING)], name="question_id", unique=True),
+                  IndexModel([("lesson_id", ASCENDING), ("order", ASCENDING)], name="lesson_order")],
+    "conversations": [IndexModel([("conversation_id", ASCENDING)], name="conversation_id", unique=True),
+                      IndexModel([("course_slug", ASCENDING), ("order", ASCENDING)], name="course_order")],
+    "user_progress": [IndexModel([("user_id", ASCENDING), ("lesson_id", ASCENDING)], name="user_lesson", unique=True),
+                      IndexModel([("user_id", ASCENDING), ("course_slug", ASCENDING)], name="user_course")],
+    "xp_events": [IndexModel([("user_id", ASCENDING), ("date", ASCENDING)], name="user_date"),
+                  IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "user_words": [IndexModel([("user_id", ASCENDING), ("vocab_id", ASCENDING)], name="user_vocab", unique=True),
+                   IndexModel([("user_id", ASCENDING), ("due_at", ASCENDING)], name="user_due")],
+    "user_achievements": [IndexModel([("user_id", ASCENDING), ("badge_id", ASCENDING)], name="user_badge", unique=True)],
+    "conversation_progress": [IndexModel([("user_id", ASCENDING), ("conversation_id", ASCENDING)], name="user_conv", unique=True)],
+    "goal_days": [IndexModel([("user_id", ASCENDING), ("date", ASCENDING)], name="user_date", unique=True)],
+    "daily_challenges": [IndexModel([("user_id", ASCENDING), ("date", ASCENDING)], name="user_date", unique=True)],
+    "contributions": [IndexModel([("contribution_id", ASCENDING)], name="contribution_id", unique=True),
+                      IndexModel([("status", ASCENDING), ("created_at", DESCENDING)], name="status_created"),
+                      IndexModel([("user_id", ASCENDING)], name="user_id")],
+    "files": [IndexModel([("file_id", ASCENDING)], name="file_id", unique=True)],
+    "recordings": [IndexModel([("recording_id", ASCENDING)], name="recording_id", unique=True),
+                   IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
+    "heritage": [IndexModel([("article_id", ASCENDING)], name="article_id", unique=True)],
+    "meta": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
 }
 
 
 async def ensure_indexes() -> None:
     for collection, models in INDEXES.items():
-        for model in models:  # one at a time so a bad spec skips only itself
+        for model in models:
             try:
                 await db[collection].create_indexes([model])
-            except Exception as exc:  # never block boot on an index; the log line names what to fix
-                logging.getLogger(__name__).error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
+            except Exception as exc:
+                logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
 
-# Create the main app without a prefix
-app = FastAPI()
 
-# Create a router with the /api prefix
+app = FastAPI(title="Johar Languages API")
 api_router = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Johar Languages API", "status": "ok"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/health")
+async def health():
+    await db.command("ping")
+    return {"status": "ok"}
 
-# Include the router in the main app
+
+for r in (auth_router, content_router, progress_router, user_router, admin_router):
+    api_router.include_router(r)
 app.include_router(api_router)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "*").split(",") if o.strip()]
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+
+@app.middleware("http")
+async def origin_guard(request: Request, call_next):
+    # SameSite=None cookies: reject state-changing requests from foreign origins.
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        origin = request.headers.get("origin")
+        if origin and origin != "null":
+            hosts = {request.headers.get("host", ""), request.headers.get("x-forwarded-host", "")}
+            if urlparse(origin).netloc not in hosts and origin not in ALLOWED_ORIGINS:
+                return JSONResponse(status_code=403, content={"detail": "Request origin not allowed"})
+    return await call_next(request)
+
+
+app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=ALLOWED_ORIGINS,
+                   allow_methods=["*"], allow_headers=["*"])
+
 
 @app.on_event("startup")
-async def start_index_build():
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+async def startup():
+    app.state.index_task = asyncio.create_task(ensure_indexes())
+    try:
+        await seed_all()
+        await seed_admin()
+    except Exception as e:
+        logger.error(f"Seeding failed: {e}")
+    try:
+        await asyncio.to_thread(init_storage)
+        logger.info("Storage initialized")
+    except Exception as e:
+        logger.error(f"Storage init failed: {e}")
+
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    app.state.index_task.cancel()  # stop a build still running before its client closes
+    app.state.index_task.cancel()
     with suppress(asyncio.CancelledError):
         await app.state.index_task
     client.close()

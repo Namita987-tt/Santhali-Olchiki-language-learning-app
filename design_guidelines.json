@@ -1,0 +1,155 @@
+{
+  "project_name": "JOHAR LANGUAGES",
+  "archetype": "ORGANIC_EARTHY_CULTURAL",
+  "design_philosophy": {
+    "core_identity": "Cultural preservation meets joyful Duolingo-inspired gamification",
+    "theme": "Natural Realistic & Vibrant Cultural - Earthy forest tones, warm terracotta clay, sal leaf greens, and traditional Santhali sari border reds (Panchi/Parhat) mixed with joyful playful UI elements.",
+    "character_trio": {
+      "jili": "Friendly Santhali girl in traditional red-bordered white saree (Panchi/Parhat) with wild forest flower in hair and warm smile. Explains vocabulary and grammar guidance.",
+      "marang": "Cheerful curious Santhali boy in comfortable earthy yellow tunic with a mini Mandar drum badge. Introduces daily challenges, quizzes, and streak boosts.",
+      "piku": "Cute emerald-and-gold green woodpigeon bird with oversized expressive eyes. Pops in speech bubbles for hints, pronunciation cheer, and level-up celebrations."
+    }
+  },
+  "character_illustration_prompt_guide": {
+    "style": "3D stylized vector character, natural warm lighting, vibrant clay-animation texture, expressive face, culturally respectful Santhali attire",
+    "jili_prompt": "Stylized 3D cartoon Santhali girl named Jili, warm brown skin, expressive big eyes, friendly smile, wearing traditional Santhali red and white border saree (Parhat), yellow forest flower behind ear, 8k render, isolated transparent background, cheerful teaching pose with speech bubble",
+    "marang_prompt": "Stylized 3D cartoon Santhali boy named Marang, dark curly hair, playful curious smile, wearing warm mustard yellow tunic and traditional woven waist sash, holding a mini Mandar drum, isolated transparent background, excited gesture",
+    "piku_prompt": "Cute stylized 3D bird named Piku, small emerald green body with golden chest feathers, big cartoon eyes, tiny brown beak, flying excitedly with celebratory confetti, isolated transparent background"
+  },
+  "typography": {
+    "font_family_heading": "Baloo 2, 'Clash Display', sans-serif",
+    "font_family_body": "Plus Jakarta Sans, system-ui, sans-serif",
+    "font_family_ol_chiki": "'Noto Sans Ol Chiki', 'Arak Ol Chiki', sans-serif",
+    "font_family_bengali": "'Noto Sans Bengali', 'Hind Siliguri', 'Kalpurush', sans-serif",
+    "font_family_code": "'JetBrains Mono', monospace",
+    "google_fonts_url": "https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Ol+Chiki:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+    "scale": {
+      "h1_hero": "text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight",
+      "h2_section": "text-2xl sm:text-3xl font-bold tracking-tight",
+      "h3_title": "text-xl sm:text-2xl font-bold",
+      "h4_sub": "text-lg font-semibold",
+      "body_large": "text-base sm:text-lg font-medium leading-relaxed",
+      "body_standard": "text-sm sm:text-base font-normal leading-normal",
+      "caption": "text-xs sm:text-sm text-slate-500 font-medium"
+    }
+  },
+  "colors": {
+    "primary": {
+      "emerald_sal": "#15803d",
+      "emerald_sal_hover": "#166534",
+      "emerald_sal_light": "#dcfce7",
+      "emerald_sal_border": "#16a34a"
+    },
+    "secondary": {
+      "terracotta_clay": "#c2410c",
+      "terracotta_light": "#ffedd5",
+      "tribal_red": "#dc2626"
+    },
+    "accent": {
+      "sunburst_gold": "#eab308",
+      "gold_light": "#fef9c3",
+      "sky_river": "#0284c7"
+    },
+    "neutrals": {
+      "canvas": "#fafaf9",
+      "card_bg": "#ffffff",
+      "surface_warm": "#f5f5f4",
+      "text_dark": "#1c1917",
+      "text_muted": "#57534e",
+      "border_soft": "#e7e5e4",
+      "border_card": "#d6d3d1"
+    },
+    "feedback": {
+      "correct_bg": "#dcfce7",
+      "correct_border": "#22c55e",
+      "correct_text": "#15803d",
+      "incorrect_bg": "#fee2e2",
+      "incorrect_border": "#ef4444",
+      "incorrect_text": "#b91c1c",
+      "streak_fire": "#f97316",
+      "heart_red": "#ef4444",
+      "xp_amber": "#f59e0b"
+    }
+  },
+  "button_styles": {
+    "primary_3d": "bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl px-6 py-3.5 shadow-[0_4px_0_0_#15803d] active:shadow-none active:translate-y-1 transition-all flex items-center justify-center gap-2 cursor-pointer",
+    "secondary_clay": "bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-2xl px-6 py-3.5 shadow-[0_4px_0_0_#9a3412] active:shadow-none active:translate-y-1 transition-all flex items-center justify-center gap-2 cursor-pointer",
+    "gold_action": "bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold rounded-2xl px-6 py-3.5 shadow-[0_4px_0_0_#b45309] active:shadow-none active:translate-y-1 transition-all flex items-center justify-center gap-2 cursor-pointer",
+    "outline_flat": "bg-white hover:bg-stone-100 text-stone-800 border-2 border-stone-300 font-bold rounded-2xl px-5 py-3 shadow-sm transition-all cursor-pointer",
+    "disabled": "bg-stone-200 text-stone-400 border-2 border-stone-300 font-bold rounded-2xl px-6 py-3.5 cursor-not-allowed opacity-70"
+  },
+  "lesson_path_node_design": {
+    "shape": "rounded-full w-20 h-20 flex items-center justify-center text-2xl font-black relative cursor-pointer border-4 shadow-lg transition-transform hover:scale-105 active:scale-95",
+    "state_completed": "bg-emerald-500 border-emerald-700 text-white shadow-[0_6px_0_0_#15803d]",
+    "state_current": "bg-amber-400 border-amber-600 text-stone-900 shadow-[0_6px_0_0_#b45309] ring-8 ring-amber-200 animate-pulse",
+    "state_locked": "bg-stone-300 border-stone-400 text-stone-500 shadow-[0_6px_0_0_#a8a29e] cursor-not-allowed",
+    "path_style": "winding serpentine layout with floating unit banners, cultural sal leaf accents, and star badges"
+  },
+  "exercise_types_design": {
+    "total_supported": 14,
+    "list": [
+      "picture_matching",
+      "word_matching",
+      "ol_chiki_to_english_matching",
+      "fill_in_blanks",
+      "missing_letters",
+      "listen_and_select",
+      "sentence_ordering",
+      "multiple_choice_question",
+      "spelling_bee",
+      "direct_translation",
+      "complete_conversation",
+      "daily_challenge_speed",
+      "mixed_revision_flashcards",
+      "speaking_practice_pitch"
+    ],
+    "option_card": "border-2 border-stone-200 rounded-2xl p-4 bg-white hover:border-emerald-500 hover:bg-emerald-50/50 cursor-pointer font-semibold text-lg transition-all text-stone-800 shadow-sm flex items-center justify-between"
+  },
+  "bottom_feedback_sheet": {
+    "correct": "bg-emerald-100 border-t-4 border-emerald-500 text-emerald-900 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in slide-in-from-bottom duration-300 fixed bottom-0 left-0 right-0 z-50 max-w-4xl mx-auto rounded-t-3xl shadow-2xl",
+    "incorrect": "bg-red-100 border-t-4 border-red-500 text-red-900 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 animate-in slide-in-from-bottom duration-300 fixed bottom-0 left-0 right-0 z-50 max-w-4xl mx-auto rounded-t-3xl shadow-2xl"
+  },
+  "image_urls": {
+    "banner_heritage": "https://images.unsplash.com/photo-1734601441519-865a48ceee81?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "forest_nature": "https://images.unsplash.com/photo-1760162694504-a6bdeb58fda1?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "pottery_culture": "https://images.unsplash.com/photo-1524497440-4da55062cb4a?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "santhali_woman": "https://images.unsplash.com/photo-1614025000673-edf238aaf5d4?crop=entropy&cs=srgb&fm=jpg&q=85"
+  },
+  "data_testid_conventions": {
+    "rule": "kebab-case, role-based, unique for interactive elements",
+    "examples": [
+      "data-testid=\"nav-home-link\"",
+      "data-testid=\"nav-learn-link\"",
+      "data-testid=\"nav-vocab-link\"",
+      "data-testid=\"nav-speak-link\"",
+      "data-testid=\"nav-practice-link\"",
+      "data-testid=\"nav-heritage-link\"",
+      "data-testid=\"nav-profile-link\"",
+      "data-testid=\"nav-admin-link\"",
+      "data-testid=\"auth-login-button\"",
+      "data-testid=\"auth-register-button\"",
+      "data-testid=\"auth-google-button\"",
+      "data-testid=\"lesson-start-button\"",
+      "data-testid=\"exercise-option-0\"",
+      "data-testid=\"exercise-check-button\"",
+      "data-testid=\"exercise-continue-button\"",
+      "data-testid=\"vocab-search-input\"",
+      "data-testid=\"vocab-category-filter\"",
+      "data-testid=\"speech-record-button\"",
+      "data-testid=\"speech-play-reference-button\"",
+      "data-testid=\"admin-verify-button\"",
+      "data-testid=\"contribute-submit-button\"",
+      "data-testid=\"settings-sound-toggle\""
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Load Noto Sans Ol Chiki and Noto Sans Bengali Google Fonts inside index.html / App.js so all Ol Chiki script (ᱚᱞ ᱪᱤᱠᱤ) and Bengali text render flawlessly.",
+    "Implement language selection on onboarding (Interface: Santhali/English/Bengali) and learning direction (e.g. Santhali via English, Santhali via Bengali, English via Santhali, English via Bengali).",
+    "Provide Jili, Marang, and Piku character avatars with speech bubbles and reaction states (neutral, happy, encouraging, celebrating) in lessons, speak module, and home dashboard.",
+    "Support mock voice recording in 'Speaking Practice' with real web MediaRecorder / browser Web Speech API fallback, showing wave animation, audio play/replay, and voice comparison score.",
+    "Include all 14 exercise types with instant audio feedback sounds (using HTML5 Web Audio synthesis or smooth beep tones), hearts deduction on wrong answer, XP reward on lesson completion, and spaced repetition queue.",
+    "Include full Admin panel with review queue for verification status (Draft / Needs Review / Verified), dictionary word editor, audio upload mock, and user contributions manager.",
+    "Ensure bottom tab bar navigation for mobile screens and sticky side navigation rail for desktop viewports.",
+    "Attach data-testid to every button, link, input, exercise option, and key statistic counter."
+  ]
+}

@@ -74,13 +74,13 @@ async def ensure_indexes() -> None:
                 logger.error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
 
 
-app = FastAPI(title="Johar Languages API")
+app = FastAPI(title="Johar Language API")
 api_router = APIRouter(prefix="/api")
 
 
 @api_router.get("/")
 async def root():
-    return {"message": "Johar Languages API", "status": "ok"}
+    return {"message": "Johar Language API", "status": "ok"}
 
 
 @api_router.get("/health")

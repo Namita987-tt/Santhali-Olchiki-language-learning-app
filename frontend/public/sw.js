@@ -1,4 +1,4 @@
-/* Johar Languages service worker: caches the app shell for offline start. API calls are never cached. */
+/* Johar Language service worker: caches the app shell for offline start. API calls are never cached. */
 const CACHE = "johar-shell-v1";
 const SHELL = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png", "/characters/jili_teach.webp",
   "/characters/piku_happy.webp", "/characters/piku_oops.webp", "/characters/marang_excited.webp"];

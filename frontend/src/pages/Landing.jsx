@@ -90,7 +90,7 @@ export default function Landing() {
       </section>
       <footer className="leaf-pattern px-5 py-8 text-center text-sm text-emerald-100">
         <p className="font-olchiki text-lg text-amber-300">ᱡᱚᱦᱟᱨ · ᱥᱟᱨᱦᱟᱣ</p>
-        <p className="mt-1">{t("Johar Languages — a cultural-preservation project for the Santhali language.", "জোহার ল্যাঙ্গুয়েজেস — সাঁওতালি ভাষা সংরক্ষণের একটি সাংস্কৃতিক উদ্যোগ।")}</p>
+        <p className="mt-1">{t("Johar Language — a cultural-preservation project for the Santhali language.", "জোহার ল্যাঙ্গুয়েজ — সাঁওতালি ভাষা সংরক্ষণের একটি সাংস্কৃতিক উদ্যোগ।")}</p>
       </footer>
     </div>
   );

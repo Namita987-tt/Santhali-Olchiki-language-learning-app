@@ -1,7 +1,7 @@
 """Starter content. Every Santhali entry is seeded as 'needs_review' until a fluent reviewer verifies it."""
 import os
 
-from core import db, utcnow, hash_password, default_user_doc, logger
+from core import db, utcnow, logger
 
 SEED_KEY = "seed_v1"
 STARTER_NOTE = "Starter entry from general reference material. Awaiting review by a fluent Santhali speaker."
@@ -618,11 +618,9 @@ async def seed_all():
     logger.info("Seeded starter content")
 
 
-async def seed_admin():
-    email = os.environ["ADMIN_EMAIL"].lower()
-    if await db.users.find_one({"email": email}):
-        return
-    doc = default_user_doc(email, "Johar Admin", "password", password_hash=hash_password(os.environ["ADMIN_PASSWORD"]), role="admin")
-    doc["onboarded"] = True
-    await db.users.insert_one(doc)
-    logger.info("Seeded admin account")
+async def secure_admin():
+    owner = os.environ["ADMIN_EMAIL"].lower().strip()
+    res = await db.users.update_many({"role": {"$in": ["admin", "reviewer"]}, "email": {"$ne": owner}}, {"$set": {"role": "learner"}})
+    if res.modified_count:
+        logger.info(f"Removed staff access from {res.modified_count} non-owner account(s)")
+    await db.users.update_one({"email": owner}, {"$set": {"role": "admin", "password_hash": None, "auth_providers": ["google"]}})

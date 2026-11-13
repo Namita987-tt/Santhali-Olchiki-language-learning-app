@@ -9,7 +9,8 @@ All users live in `users` collection with custom `user_id` (never `_id`).
 ## Email/password
 ```
 API=<REACT_APP_BACKEND_URL>
-curl -c c.txt -X POST $API/api/auth/login -H "Content-Type: application/json" -d '{"email":"admin@joharlanguages.app","password":"JoharAdmin2026"}'
+curl -c c.txt -X POST $API/api/auth/register -H "Content-Type: application/json" -d '{"name":"Test Learner","email":"learner.test@example.com","password":"Learner123!"}'
+curl -c c.txt -X POST $API/api/auth/login -H "Content-Type: application/json" -d '{"email":"learner.test@example.com","password":"Learner123!"}'
 curl -b c.txt $API/api/auth/me
 curl -b c.txt -c c.txt -X POST $API/api/auth/refresh
 ```
@@ -29,3 +30,9 @@ print(sessionToken);
 curl -H "Authorization: Bearer <sessionToken>" $API/api/auth/me
 ```
 Browser: add cookie `session_token` (httpOnly, secure, sameSite None) for the app domain, then open /home.
+
+## Admin (owner) — Google only
+The ONLY admin is the email in backend/.env ADMIN_EMAIL (baskeyd001@gmail.com). It has no password; /auth/login, /auth/register,
+forgot/reset/change-password are refused for it. To test admin endpoints, use the Google-session snippet above but with
+email 'baskeyd001@gmail.com' and role 'admin' (reuse the existing user doc if one exists). Any other account with role admin/reviewer
+is demoted to learner on backend startup and is refused by /api/admin/*.

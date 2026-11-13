@@ -211,13 +211,15 @@ async def get_optional_user(request: Request):
         return None
 
 
-async def require_reviewer(user=Depends(get_current_user)) -> dict:
-    if user.get("role") not in ("admin", "reviewer"):
-        raise HTTPException(status_code=403, detail="Reviewer or admin access required")
-    return user
+def owner_email() -> str:
+    return os.environ["ADMIN_EMAIL"].lower().strip()
+
+
+def is_owner(user) -> bool:
+    return bool(user) and user.get("role") == "admin" and (user.get("email") or "").lower() == owner_email()
 
 
 async def require_admin(user=Depends(get_current_user)) -> dict:
-    if user.get("role") != "admin":
+    if not is_owner(user):
         raise HTTPException(status_code=403, detail="Admin access required")
     return user

@@ -4,7 +4,7 @@ from typing import List, Optional, Literal, Dict
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel, Field
 
-from core import db, require_admin, require_reviewer, utcnow, new_id
+from core import db, require_admin, utcnow, new_id
 from exercises import public_entry
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -113,10 +113,6 @@ class ReviewIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
-class RoleIn(BaseModel):
-    role: Literal["learner", "reviewer", "admin"]
-
-
 def validate_vocab(body: VocabIn):
     if not (body.santali.strip() or body.english.strip()):
         raise HTTPException(status_code=400, detail="Enter at least the Ol Chiki word or the English word")
@@ -125,7 +121,7 @@ def validate_vocab(body: VocabIn):
 
 
 @router.get("/stats")
-async def stats(user=Depends(require_reviewer)):
+async def stats(user=Depends(require_admin)):
     by_status = {s: await db.vocabulary.count_documents({"status": s}) for s in STATUSES}
     return {
         "vocabulary": by_status,
@@ -144,7 +140,7 @@ async def stats(user=Depends(require_reviewer)):
 @router.get("/vocabulary")
 async def admin_vocab(q: str = Query("", max_length=80), status: str = Query("", max_length=20),
                       category: str = Query("", max_length=40), page: int = Query(1, ge=1), limit: int = Query(25, ge=1, le=100),
-                      user=Depends(require_reviewer)):
+                      user=Depends(require_admin)):
     query = {}
     if status in STATUSES:
         query["status"] = status
@@ -162,7 +158,7 @@ async def admin_vocab(q: str = Query("", max_length=80), status: str = Query("",
 
 
 @router.post("/vocabulary")
-async def create_vocab(body: VocabIn, user=Depends(require_reviewer)):
+async def create_vocab(body: VocabIn, user=Depends(require_admin)):
     validate_vocab(body)
     doc = {**body.model_dump(), "vocab_id": new_id("v"), "source": "admin", "order": 999, "suggestions": [],
            "status_history": [{"status": body.status, "by": user["name"], "at": utcnow(), "note": "created"}],
@@ -174,7 +170,7 @@ async def create_vocab(body: VocabIn, user=Depends(require_reviewer)):
 
 
 @router.put("/vocabulary/{vocab_id}")
-async def update_vocab(vocab_id: str, body: VocabIn, user=Depends(require_reviewer)):
+async def update_vocab(vocab_id: str, body: VocabIn, user=Depends(require_admin)):
     validate_vocab(body)
     old = await db.vocabulary.find_one({"vocab_id": vocab_id}, {"_id": 0})
     if not old:
@@ -189,7 +185,7 @@ async def update_vocab(vocab_id: str, body: VocabIn, user=Depends(require_review
 
 
 @router.patch("/vocabulary/{vocab_id}/status")
-async def set_status(vocab_id: str, body: StatusIn, user=Depends(require_reviewer)):
+async def set_status(vocab_id: str, body: StatusIn, user=Depends(require_admin)):
     old = await db.vocabulary.find_one({"vocab_id": vocab_id}, {"_id": 0})
     if not old:
         raise HTTPException(status_code=404, detail="Word not found")
@@ -251,7 +247,7 @@ async def delete_category(category_id: str, user=Depends(require_admin)):
 
 
 @router.get("/units")
-async def list_units(course: str = Query("santhali", max_length=20), user=Depends(require_reviewer)):
+async def list_units(course: str = Query("santhali", max_length=20), user=Depends(require_admin)):
     units = await db.units.find({"course_slug": course}, {"_id": 0}).sort("order", 1).to_list(200)
     lessons = await db.lessons.find({"course_slug": course}, {"_id": 0}).sort("order", 1).to_list(2000)
     for u in units:
@@ -315,7 +311,7 @@ async def delete_lesson(lesson_id: str, user=Depends(require_admin)):
 
 
 @router.get("/questions")
-async def list_questions(lesson_id: str = Query(..., max_length=60), user=Depends(require_reviewer)):
+async def list_questions(lesson_id: str = Query(..., max_length=60), user=Depends(require_admin)):
     return await db.questions.find({"lesson_id": lesson_id}, {"_id": 0}).sort("order", 1).to_list(200)
 
 
@@ -362,7 +358,7 @@ async def delete_question(question_id: str, user=Depends(require_admin)):
 
 
 @router.get("/conversations")
-async def admin_conversations(user=Depends(require_reviewer)):
+async def admin_conversations(user=Depends(require_admin)):
     return await db.conversations.find({}, {"_id": 0}).sort([("course_slug", -1), ("order", 1)]).to_list(500)
 
 
@@ -379,7 +375,7 @@ def conversation_doc(body: ConversationIn) -> dict:
 
 
 @router.post("/conversations")
-async def create_conversation(body: ConversationIn, user=Depends(require_reviewer)):
+async def create_conversation(body: ConversationIn, user=Depends(require_admin)):
     doc = {**conversation_doc(body), "conversation_id": new_id("cv"), "created_at": utcnow()}
     await db.conversations.insert_one(doc)
     doc.pop("_id", None)
@@ -387,7 +383,7 @@ async def create_conversation(body: ConversationIn, user=Depends(require_reviewe
 
 
 @router.put("/conversations/{cid}")
-async def update_conversation(cid: str, body: ConversationIn, user=Depends(require_reviewer)):
+async def update_conversation(cid: str, body: ConversationIn, user=Depends(require_admin)):
     res = await db.conversations.update_one({"conversation_id": cid}, {"$set": conversation_doc(body)})
     if not res.matched_count:
         raise HTTPException(status_code=404, detail="Conversation not found")
@@ -402,7 +398,7 @@ async def delete_conversation(cid: str, user=Depends(require_admin)):
 
 
 @router.get("/contributions")
-async def list_contributions(status: str = Query("pending", max_length=20), user=Depends(require_reviewer)):
+async def list_contributions(status: str = Query("pending", max_length=20), user=Depends(require_admin)):
     q = {"status": status} if status in ("pending", "approved", "rejected") else {}
     docs = await db.contributions.find(q, {"_id": 0}).sort("created_at", -1).to_list(300)
     ids = [d["vocab_id"] for d in docs if d.get("vocab_id")]
@@ -413,7 +409,7 @@ async def list_contributions(status: str = Query("pending", max_length=20), user
 
 
 @router.post("/contributions/{cid}/review")
-async def review_contribution(cid: str, body: ReviewIn, user=Depends(require_reviewer)):
+async def review_contribution(cid: str, body: ReviewIn, user=Depends(require_admin)):
     c = await db.contributions.find_one({"contribution_id": cid}, {"_id": 0})
     if not c:
         raise HTTPException(status_code=404, detail="Contribution not found")
@@ -459,16 +455,6 @@ async def list_users(q: str = Query("", max_length=80), user=Depends(require_adm
         query["$or"] = [{"email": rx}, {"name": rx}]
     docs = await db.users.find(query, {"_id": 0, "password_hash": 0, "settings": 0}).sort("created_at", -1).to_list(100)
     return [{k: d.get(k) for k in ("user_id", "name", "email", "role", "xp_total", "created_at", "auth_providers")} for d in docs]
-
-
-@router.patch("/users/{user_id}/role")
-async def set_role(user_id: str, body: RoleIn, user=Depends(require_admin)):
-    if user_id == user["user_id"] and body.role != "admin":
-        raise HTTPException(status_code=400, detail="You cannot remove your own admin access")
-    res = await db.users.update_one({"user_id": user_id}, {"$set": {"role": body.role}})
-    if not res.matched_count:
-        raise HTTPException(status_code=404, detail="User not found")
-    return {"user_id": user_id, "role": body.role}
 
 
 @router.get("/export")

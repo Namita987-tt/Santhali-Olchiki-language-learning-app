@@ -5,7 +5,8 @@ from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form, Q
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from core import db, NO_ID, USER_PUBLIC, DIRECTIONS, get_current_user, get_optional_user, public_user, utcnow, new_id, clear_auth_cookies
+from core import (db, NO_ID, USER_PUBLIC, DIRECTIONS, get_current_user, get_optional_user, public_user, utcnow, new_id,
+                  clear_auth_cookies, is_owner)
 from exercises import public_entry
 from storage import put_object, get_object, APP_NAME
 
@@ -177,8 +178,8 @@ async def store_file(file: UploadFile, kind: str, owner_id: str, max_size: int, 
 @router.post("/files/upload")
 async def upload_file(kind: Literal["vocab_audio", "illustration", "contribution_audio"] = Form(...),
                       file: UploadFile = File(...), user=Depends(get_current_user)):
-    if kind in STAFF_KINDS and user.get("role") not in ("admin", "reviewer"):
-        raise HTTPException(status_code=403, detail="Only reviewers can upload course media")
+    if kind in STAFF_KINDS and not is_owner(user):
+        raise HTTPException(status_code=403, detail="Only the admin can upload course media")
     if kind == "illustration":
         doc = await store_file(file, kind, user["user_id"], MAX_IMAGE, ("image/",))
     else:
@@ -192,7 +193,7 @@ async def download_file(file_id: str, user=Depends(get_optional_user)):
     if not rec:
         raise HTTPException(status_code=404, detail="File not found")
     if rec["kind"] not in PUBLIC_KINDS:
-        if not user or (user["user_id"] != rec["owner_id"] and user.get("role") not in ("admin", "reviewer")):
+        if not user or (user["user_id"] != rec["owner_id"] and not is_owner(user)):
             raise HTTPException(status_code=403, detail="This recording is private")
     try:
         data, _ = await get_object(rec["storage_path"])

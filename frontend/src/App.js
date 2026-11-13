@@ -1,57 +1,64 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/context/AuthContext";
+import { Protected, GuestOnly, AdminOnly } from "@/components/Guards";
+import AppShell from "@/components/AppShell";
+import Landing from "@/pages/Landing";
+import Login from "@/pages/auth/Login";
+import Register from "@/pages/auth/Register";
+import { ForgotPassword, ResetPassword, AuthCallback } from "@/pages/auth/Recovery";
+import Onboarding from "@/pages/Onboarding";
+import Home from "@/pages/Home";
+import Learn from "@/pages/Learn";
+import LessonPlayer from "@/pages/LessonPlayer";
+import Vocabulary from "@/pages/Vocabulary";
+import Profile from "@/pages/Profile";
+import Settings from "@/pages/Settings";
+import Alphabet from "@/pages/Alphabet";
+import ComingSoon from "@/pages/ComingSoon";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const guest = (el) => <GuestOnly>{el}</GuestOnly>;
+const soon = (f) => <ComingSoon feature={f} />;
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+function AppRouter() {
+  const location = useLocation();
+  // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+  if (location.hash?.includes("session_id=")) return <AuthCallback />;
   return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <Routes>
+      <Route path="/" element={guest(<Landing />)} />
+      <Route path="/login" element={guest(<Login />)} />
+      <Route path="/register" element={guest(<Register />)} />
+      <Route path="/forgot-password" element={guest(<ForgotPassword />)} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/onboarding" element={<Protected allowNotOnboarded><Onboarding /></Protected>} />
+      <Route path="/lesson/:lessonId" element={<Protected><LessonPlayer /></Protected>} />
+      <Route path="/practice/:mode" element={<Protected><LessonPlayer /></Protected>} />
+      <Route element={<Protected><AppShell /></Protected>}>
+        <Route path="/home" element={<Home />} />
+        <Route path="/learn" element={<Learn />} />
+        <Route path="/vocabulary" element={<Vocabulary />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/alphabet" element={<Alphabet />} />
+        <Route path="/speak" element={soon("speak")} />
+        <Route path="/speaking" element={soon("speaking")} />
+        <Route path="/heritage" element={soon("heritage")} />
+        <Route path="/contribute" element={soon("contribute")} />
+        <Route path="/admin/*" element={<AdminOnly>{soon("admin")}</AdminOnly>} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRouter />
+        <Toaster theme="light" position="top-center" richColors />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

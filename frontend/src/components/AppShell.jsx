@@ -25,7 +25,7 @@ function useNav() {
     { to: "/contribute", icon: HandHelping, label: t("Contribute", "অবদান রাখো"), id: "contribute" },
     { to: "/settings", icon: Settings, label: t("Settings", "সেটিংস"), id: "settings" },
   ];
-  if (user && ["admin", "reviewer"].includes(user.role)) more.push({ to: "/admin", icon: ShieldCheck, label: t("Admin dashboard", "অ্যাডমিন ড্যাশবোর্ড"), id: "admin" });
+  if (user?.role === "admin") more.push({ to: "/admin", icon: ShieldCheck, label: t("Admin dashboard", "অ্যাডমিন ড্যাশবোর্ড"), id: "admin" });
   return { main, more };
 }
 

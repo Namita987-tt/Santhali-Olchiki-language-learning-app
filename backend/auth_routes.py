@@ -10,11 +10,12 @@ from pydantic import BaseModel, EmailStr, Field
 
 from core import (db, utcnow, as_aware, hash_password, verify_password, set_auth_cookies, set_access_cookie,
                   clear_auth_cookies, default_user_doc, public_user, get_current_user, jwt_secret, JWT_ALGORITHM,
-                  USER_PUBLIC, logger)
+                  USER_PUBLIC, logger, owner_email)
 from email_service import send_email, EMAIL_FROM_NAME
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
+GOOGLE_ONLY = "Please use “Continue with Google” for this account."
 
 
 class RegisterIn(BaseModel):
@@ -54,6 +55,8 @@ def client_ip(request: Request) -> str:
 @router.post("/register")
 async def register(body: RegisterIn, response: Response):
     email = body.email.lower().strip()
+    if email == owner_email():
+        raise HTTPException(status_code=400, detail=GOOGLE_ONLY)
     if await db.users.find_one({"email": email}, {"_id": 1}):
         raise HTTPException(status_code=400, detail="An account with this email already exists. Please log in.")
     doc = default_user_doc(email, body.name.strip(), "password", password_hash=hash_password(body.password))
@@ -65,6 +68,8 @@ async def register(body: RegisterIn, response: Response):
 @router.post("/login")
 async def login(body: LoginIn, request: Request, response: Response):
     email = body.email.lower().strip()
+    if email == owner_email():
+        raise HTTPException(status_code=401, detail=GOOGLE_ONLY)
     ident = f"{client_ip(request)}:{email}"
     att = await db.login_attempts.find_one({"identifier": ident})
     locked = as_aware((att or {}).get("locked_until"))
@@ -134,7 +139,7 @@ async def forgot_password(body: ForgotIn, request: Request):
     generic = {"ok": True, "message": "If an account exists for this email, a reset link has been sent."}
     email = body.email.lower().strip()
     user = await db.users.find_one({"email": email}, {"_id": 0, "user_id": 1, "name": 1, "email": 1})
-    if not user:
+    if not user or email == owner_email():
         return generic
     recent = await db.password_reset_tokens.count_documents(
         {"user_id": user["user_id"], "created_at": {"$gte": utcnow() - timedelta(hours=1)}})
@@ -159,6 +164,8 @@ async def reset_password(body: ResetIn):
     if not rec or rec.get("used") or as_aware(rec["expires_at"]) < utcnow():
         raise HTTPException(status_code=400, detail="This reset link is invalid or has expired. Please request a new one.")
     user = await db.users.find_one({"user_id": rec["user_id"]}, {"_id": 0, "email": 1})
+    if user and user["email"] == owner_email():
+        raise HTTPException(status_code=400, detail=GOOGLE_ONLY)
     await db.users.update_one({"user_id": rec["user_id"]},
                               {"$set": {"password_hash": hash_password(body.password)}, "$addToSet": {"auth_providers": "password"}})
     await db.password_reset_tokens.update_one({"token": body.token}, {"$set": {"used": True}})
@@ -169,6 +176,8 @@ async def reset_password(body: ResetIn):
 
 @router.post("/change-password")
 async def change_password(body: ChangePasswordIn, user=Depends(get_current_user)):
+    if (user.get("email") or "").lower() == owner_email():
+        raise HTTPException(status_code=403, detail="The admin account signs in with Google only and cannot have a password.")
     raw = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0, "password_hash": 1})
     if raw.get("password_hash") and not verify_password(body.current_password, raw["password_hash"]):
         raise HTTPException(status_code=400, detail="Your current password is incorrect")
@@ -185,15 +194,19 @@ async def google_session(body: GoogleIn, response: Response):
         raise HTTPException(status_code=401, detail="Google sign-in failed. Please try again.")
     data = r.json()
     email = data["email"].lower().strip()
+    owner = email == owner_email()
     existing = await db.users.find_one({"email": email}, {"_id": 0, "user_id": 1, "picture": 1})
     if existing:
         uid = existing["user_id"]
         upd = {"$addToSet": {"auth_providers": "google"}}
         if not existing.get("picture") and data.get("picture"):
             upd["$set"] = {"picture": data["picture"]}
+        if owner:
+            upd = {"$set": {**upd.get("$set", {}), "role": "admin", "password_hash": None, "auth_providers": ["google"]}}
         await db.users.update_one({"user_id": uid}, upd)
     else:
-        doc = default_user_doc(email, data.get("name") or email.split("@")[0], "google", picture=data.get("picture"))
+        doc = default_user_doc(email, data.get("name") or email.split("@")[0], "google", picture=data.get("picture"),
+                               role="admin" if owner else "learner")
         await db.users.insert_one(doc)
         uid = doc["user_id"]
     await db.user_sessions.insert_one({"user_id": uid, "session_token": data["session_token"],

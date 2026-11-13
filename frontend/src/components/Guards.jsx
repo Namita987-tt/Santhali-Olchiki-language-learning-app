@@ -29,8 +29,8 @@ export function GuestOnly({ children }) {
   return children;
 }
 
-export function StaffOnly({ children }) {
+export function AdminOnly({ children }) {
   const { user } = useAuth();
-  if (!user || !["admin", "reviewer"].includes(user.role)) return <Navigate to="/home" replace />;
+  if (user?.role !== "admin") return <Navigate to="/home" replace />;
   return children;
 }

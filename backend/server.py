@@ -15,7 +15,7 @@ from content_routes import router as content_router
 from progress_routes import router as progress_router
 from user_routes import router as user_router
 from admin_routes import router as admin_router
-from seed import seed_all, seed_admin
+from seed import seed_all, secure_admin
 from storage import init_storage
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -117,7 +117,7 @@ async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
     try:
         await seed_all()
-        await seed_admin()
+        await secure_admin()
     except Exception as e:
         logger.error(f"Seeding failed: {e}")
     try:

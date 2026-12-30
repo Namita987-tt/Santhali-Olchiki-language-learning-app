@@ -40,12 +40,19 @@ export function Scene({ a, tall }) {
   );
 }
 
+function BnSoon({ a, className }) {
+  const { lang } = useAuth();
+  if (lang !== "bn" || (a.title?.bn && a.body?.bn)) return null;
+  return <span className={cn("inline-block rounded-full bg-[#fff8e8] px-2.5 py-0.5 text-[11px] font-bold text-[#8a6d2f] font-bengali", className)} data-testid={`heritage-bn-soon-${a.article_id}`}>বাংলা সংস্করণ শীঘ্রই আসছে</span>;
+}
+
 export function StoryCard({ a, onOpen }) {
   const { tx, t } = useAuth();
   return (
     <article className="group overflow-hidden rounded-[20px] border border-[#e9e3d6] bg-[#fffdf8] shadow-[0_8px_24px_rgba(34,47,37,0.05)] transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(34,47,37,0.1)]" data-testid={`heritage-story-${a.article_id}`}>
       <Scene a={a} />
       <div className="p-5">
+        <BnSoon a={a} className="mb-2" />
         <h3 className="mb-2 font-display text-lg font-bold tracking-tight text-[#173f32]">{tx(a.title)}</h3>
         <p className="mb-4 min-h-[48px] text-sm leading-relaxed text-[#6d786f]">{tx(a.summary) || tx(a.body).slice(0, 110) + "…"}</p>
         <button type="button" onClick={() => onOpen(a)} data-testid={`heritage-read-${a.article_id}`} className="inline-flex items-center gap-1 font-black text-[#245c46] hover:underline">
@@ -69,6 +76,7 @@ function StoryDialog({ a, onClose }) {
               <DialogTitle className="font-display text-2xl font-bold tracking-tight text-[#173f32] sm:text-3xl" data-testid="heritage-dialog-title">{tx(a.title)}</DialogTitle>
               <DialogDescription className="mt-1 text-sm text-[#6d786f]">{t(label[1], label[2])}{a.read_time ? ` · ${a.read_time} ${t("minute read", "মিনিটের পড়া")}` : ""}</DialogDescription>
             </div>
+            <BnSoon a={a} />
             <p className="whitespace-pre-line text-[15px] leading-7 text-[#25352e]" data-testid="heritage-dialog-body">{tx(a.body)}</p>
             {a.characters?.length > 0 && (
               <p className="rounded-2xl bg-[#f4f0e5] p-4 text-sm text-[#25352e]" data-testid="heritage-dialog-characters">

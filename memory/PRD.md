@@ -17,9 +17,11 @@ Mobile-friendly, Duolingo-style platform to learn Santhali (Ol Chiki) and Englis
 - Speaking practice page (/speaking) with consent, local recording, compare, saved-on-phone list.
 - Heritage section (/heritage) built from user's HTML design: hero, stories search/filter, animated scenes, story dialog (+ per-story quiz), audio note, quiz, culture words.
 - Admin dashboard (/admin) — Heritage stories tab: create/edit (EN/BN fields, category, characters, glyph, sources, note, quiz, live preview), status draft/needs_review/published, soft delete. Public page shows only published.
-- Backend ready but NO UI yet: Ask Jili (ai_routes.py /api/ask/*), admin word AI suggest (/api/admin/ai/suggest-word), admin word audio management.
+- Backend ready but NO UI yet: Ask Jili (ai_routes.py /api/ask/*), admin word AI suggest (/api/admin/ai/suggest-word).
+- 2026-12-30: Admin "Word audio" tab (/admin/audio): per-language (Santhali/English/Bengali) list, search, filters (no verified audio / waiting / verified), add recording (record in browser or file) with native-speaker confirmation + optional verify-now, replace, verify/reject, edit region/speaker, delete. Learners hear only verified recordings.
+- 2026-12-30: Bengali story support: "Missing Bengali" filter + "Bengali ✓" marker in admin stories, Bengali checklist in story editor (EN left / BN right), heritage page shows "বাংলা সংস্করণ শীঘ্রই আসছে" for Bengali readers when a story has no Bengali yet.
 
 ## Backlog (do one by one, user wants minimal credit use)
-- P0: Admin tabs: Words (verify + AI helper), Word audio (upload/verify native recordings), Contributions review, Lessons/questions, Users.
+- P0: Admin tabs: Words (verify + AI helper), Contributions review, Lessons/questions, Users.
 - P1: Speak with Jili scripted role-play UI (/speak), Contribute page (/contribute), Ask Jili chat UI (/ask).
 - P2: Offline lesson fallback (PWA), full testing-agent e2e run.

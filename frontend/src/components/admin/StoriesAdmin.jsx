@@ -8,7 +8,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { StoryForm, STORY_STATUS } from "./StoryForm";
 import { cn } from "@/lib/utils";
 
-const FILTERS = [["all", "All"], ["draft", "Draft"], ["needs_review", "Needs review"], ["published", "Published"]];
+const FILTERS = [["all", "All"], ["draft", "Draft"], ["needs_review", "Needs review"], ["published", "Published"], ["no_bn", "Missing Bengali"]];
+const noBengali = (s) => !(s.title?.bn && s.body?.bn);
+const matches = (s, k) => k === "all" || (k === "no_bn" ? noBengali(s) : (s.status || "draft") === k);
 
 function DeleteStory({ story, onDone }) {
   const remove = async () => {
@@ -54,7 +56,7 @@ function StoryRow({ s, onEdit, onChanged }) {
     <li className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-stone-200 bg-white p-4" data-testid={`admin-story-${s.article_id}`}>
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold text-stone-900">{s.title?.en}</p>
-        <p className="text-xs text-stone-500">{s.category} · {s.read_time || 1} min · order {s.order}{s.title?.bn ? "" : " · no Bengali yet"}{s.quiz ? " · quiz" : ""}</p>
+        <p className="text-xs text-stone-500">{s.category} · {s.read_time || 1} min · order {s.order}{noBengali(s) ? " · no Bengali yet" : " · Bengali ✓"}{s.quiz ? " · quiz" : ""}</p>
       </div>
       <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", color)} data-testid={`admin-story-status-${s.article_id}`}>{label}</span>
       <select value={s.status || "draft"} onChange={setStatus} aria-label="Change status" className="rounded-xl border-2 border-stone-200 px-2 py-1.5 text-sm" data-testid={`admin-story-status-select-${s.article_id}`}>
@@ -72,7 +74,7 @@ export function StoriesAdmin() {
   const [editing, setEditing] = useState(null);
   const load = useCallback(() => api.get("/admin/heritage").then((r) => setStories(r.data)).catch((e) => toast.error(formatApiError(e))), []);
   useEffect(() => { load(); }, [load]);
-  const shown = (stories || []).filter((s) => filter === "all" || (s.status || "draft") === filter);
+  const shown = (stories || []).filter((s) => matches(s, filter));
 
   return (
     <section className="space-y-4" data-testid="admin-stories">
@@ -90,7 +92,7 @@ export function StoriesAdmin() {
         {FILTERS.map(([k, l]) => (
           <button key={k} onClick={() => setFilter(k)} data-testid={`admin-stories-filter-${k}`}
             className={cn("rounded-full border-2 px-3.5 py-1.5 text-sm font-bold", filter === k ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 bg-white text-stone-600")}>
-            {l} <span className="opacity-60">{(stories || []).filter((s) => k === "all" || (s.status || "draft") === k).length}</span>
+            {l} <span className="opacity-60">{(stories || []).filter((s) => matches(s, k)).length}</span>
           </button>
         ))}
       </div>

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api, formatApiError } from "@/lib/api";
 import { StoryCard } from "@/pages/Heritage";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 export const STORY_STATUS = { draft: ["Draft", "bg-stone-100 text-stone-700"], needs_review: ["Needs review", "bg-amber-100 text-amber-800"], published: ["Published", "bg-emerald-100 text-emerald-800"] };
 const CATEGORIES = [["Festival", "festival"], ["History", "hool"], ["Community", "community"], ["Language", "language"]];
@@ -94,6 +95,17 @@ function Details({ f, set, setCategory }) {
   </>);
 }
 
+function BengaliChecklist({ f }) {
+  const items = [["Title", f.title_bn], ["Summary", f.summary_bn], ["Story text", f.body_bn], ...(f.hasQuiz ? [["Quiz question", f.q_bn]] : [])];
+  return (
+    <p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-stone-600" data-testid="story-form-bengali-checklist">
+      <span className="font-bengali font-bold text-stone-800">বাংলা version:</span>
+      {items.map(([l, v]) => <span key={l} className={cn("rounded-full px-2 py-0.5", v.trim() ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-500")}>{v.trim() ? "✓" : "○"} {l}</span>)}
+      <span className="text-stone-400">Bengali readers see English until the title and story text are filled in.</span>
+    </p>
+  );
+}
+
 export function StoryForm({ story, open, onClose, onSaved }) {
   const [f, setF] = useState(() => toForm(story));
   const [busy, setBusy] = useState(false);
@@ -120,8 +132,9 @@ export function StoryForm({ story, open, onClose, onSaved }) {
           <div className="space-y-4">
             <div>
               <DialogTitle className="font-display text-2xl font-bold text-stone-900">{story ? "Edit story" : "New story"}</DialogTitle>
-              <DialogDescription className="text-sm text-stone-600">Only stories marked “Published” appear in the heritage section.</DialogDescription>
+              <DialogDescription className="text-sm text-stone-600">Only stories marked “Published” appear in the heritage section. English is on the left, Bengali on the right.</DialogDescription>
             </div>
+            <BengaliChecklist f={f} />
             <Pair f={f} set={set} k="title" label="Title" required />
             <Pair f={f} set={set} k="summary" label="Short summary" area rows={2} />
             <Pair f={f} set={set} k="body" label="Story text" area rows={8} required />

@@ -15,7 +15,11 @@ from content_routes import router as content_router
 from progress_routes import router as progress_router
 from user_routes import router as user_router
 from admin_routes import router as admin_router
-from seed import seed_all, secure_admin
+from audio_routes import router as audio_router
+from ai_routes import router as ai_router
+from heritage_routes import router as heritage_router
+from audio_service import ensure_audio_fields
+from seed import seed_all, secure_admin, seed_heritage_stories
 from storage import init_storage
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
@@ -62,6 +66,15 @@ INDEXES: dict[str, list[IndexModel]] = {
                    IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created")],
     "heritage": [IndexModel([("article_id", ASCENDING)], name="article_id", unique=True)],
     "meta": [IndexModel([("key", ASCENDING)], name="key", unique=True)],
+    "vocab_audio": [IndexModel([("audio_id", ASCENDING)], name="audio_id", unique=True),
+                    IndexModel([("vocab_id", ASCENDING), ("lang", ASCENDING)], name="vocab_lang"),
+                    IndexModel([("lang", ASCENDING), ("status", ASCENDING)], name="lang_status")],
+    "ask_sessions": [IndexModel([("session_id", ASCENDING)], name="session_id", unique=True),
+                     IndexModel([("user_id", ASCENDING), ("updated_at", DESCENDING)], name="user_updated")],
+    "ask_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created"),
+                     IndexModel([("user_id", ASCENDING), ("role", ASCENDING), ("date", ASCENDING)], name="user_role_date")],
+    "tts_cache": [IndexModel([("key", ASCENDING)], name="key", unique=True),
+                  IndexModel([("created_by", ASCENDING), ("date", ASCENDING)], name="user_date")],
 }
 
 
@@ -89,7 +102,7 @@ async def health():
     return {"status": "ok"}
 
 
-for r in (auth_router, content_router, progress_router, user_router, admin_router):
+for r in (auth_router, content_router, progress_router, user_router, admin_router, audio_router, ai_router, heritage_router):
     api_router.include_router(r)
 app.include_router(api_router)
 
@@ -118,6 +131,8 @@ async def startup():
     try:
         await seed_all()
         await secure_admin()
+        await ensure_audio_fields()
+        await seed_heritage_stories()
     except Exception as e:
         logger.error(f"Seeding failed: {e}")
     try:

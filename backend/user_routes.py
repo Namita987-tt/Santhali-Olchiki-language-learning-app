@@ -11,7 +11,7 @@ from exercises import public_entry
 from storage import put_object, get_object, APP_NAME
 
 router = APIRouter(tags=["user"])
-PUBLIC_KINDS = ("vocab_audio", "illustration")
+PUBLIC_KINDS = ("vocab_audio", "illustration", "ai_tts")
 STAFF_KINDS = ("vocab_audio", "illustration")
 MAX_AUDIO = 3 * 1024 * 1024
 MAX_IMAGE = 4 * 1024 * 1024

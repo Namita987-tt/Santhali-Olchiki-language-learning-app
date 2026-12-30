@@ -19,7 +19,7 @@ export function TeachCard({ ex, course }) {
         <p className="text-lg font-bold text-orange-700">{t("Sound", "ধ্বনি")}: “{w.roman}”</p>
         <p className="font-bengali text-lg font-semibold text-stone-700">বাংলা: {w.bengali}</p>
         {w.pronunciation_note && <p className="text-sm text-stone-600">{w.pronunciation_note}</p>}
-        <AudioButton spec={isSat ? { lang: "sat", text: w.santali, roman: w.roman, file_id: w.audio_file_id } : { lang: "en", text: w.english }} size="lg" testId="teach-audio" />
+        <AudioButton spec={isSat ? satAudio(w) : enAudio(w)} size="lg" testId="teach-audio" />
         {isSat && <Link to="/alphabet" className="inline-flex items-center gap-1 text-sm font-bold text-sky-700" target="_blank"><PenTool className="h-4 w-4" />{t("Practise writing it", "লেখা অনুশীলন করো")}</Link>}
         <StatusBadge status={w.status} />
       </div>

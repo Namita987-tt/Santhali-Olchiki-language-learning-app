@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from core import db, require_admin, utcnow, new_id
 from exercises import public_entry
+from audio_service import EMPTY_AUDIO, flag_changed_spelling, sync_word_audio
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 STATUSES = ("draft", "needs_review", "verified")
@@ -27,12 +28,12 @@ class VocabIn(BaseModel):
     difficulty: int = Field(default=1, ge=1, le=3)
     picture: Optional[str] = Field(default=None, max_length=16)
     image_file_id: Optional[str] = Field(default=None, max_length=60)
-    audio_file_id: Optional[str] = Field(default=None, max_length=60)
     example: Example = Field(default_factory=Example)
     pronunciation_note: str = Field(default="", max_length=500)
     region_note: str = Field(default="", max_length=300)
     source_note: str = Field(default="", max_length=300)
     status: Literal[STATUSES] = "draft"
+    ai_assisted: bool = False
 
 
 class StatusIn(BaseModel):
@@ -127,7 +128,8 @@ async def stats(user=Depends(require_admin)):
         "vocabulary": by_status,
         "vocabulary_total": sum(by_status.values()),
         "santhali_entries": await db.vocabulary.count_documents({"santali": {"$nin": ["", None]}}),
-        "with_audio": await db.vocabulary.count_documents({"audio_file_id": {"$nin": [None, ""]}}),
+        "with_audio": await db.vocabulary.count_documents({"audio.sat.0": {"$exists": True}}),
+        "audio_pending": await db.vocab_audio.count_documents({"status": "pending"}),
         "starter_unverified": await db.vocabulary.count_documents({"source": "starter", "status": {"$ne": "verified"}}),
         "lessons": await db.lessons.count_documents({}),
         "questions": await db.questions.count_documents({}),
@@ -159,8 +161,14 @@ async def admin_vocab(q: str = Query("", max_length=80), status: str = Query("",
 
 @router.post("/vocabulary")
 async def create_vocab(body: VocabIn, user=Depends(require_admin)):
+    if body.ai_assisted:
+        body.status = "needs_review"
     validate_vocab(body)
-    doc = {**body.model_dump(), "vocab_id": new_id("v"), "source": "admin", "order": 999, "suggestions": [],
+    data = body.model_dump(exclude={"ai_assisted"})
+    if body.ai_assisted and not body.source_note.strip():
+        data["source_note"] = "Drafted with AI suggestions. Check with a fluent speaker."
+    doc = {**data, "vocab_id": new_id("v"), "source": "ai_suggested" if body.ai_assisted else "admin", "order": 999,
+           "suggestions": [], "audio": EMPTY_AUDIO, "audio_file_id": None,
            "status_history": [{"status": body.status, "by": user["name"], "at": utcnow(), "note": "created"}],
            "reviewed_by": user["name"] if body.status == "verified" else None,
            "reviewed_at": utcnow() if body.status == "verified" else None,
@@ -175,12 +183,15 @@ async def update_vocab(vocab_id: str, body: VocabIn, user=Depends(require_admin)
     old = await db.vocabulary.find_one({"vocab_id": vocab_id}, {"_id": 0})
     if not old:
         raise HTTPException(status_code=404, detail="Word not found")
-    upd = {**body.model_dump(), "updated_at": utcnow()}
+    if body.ai_assisted and body.status == "verified":
+        body.status = "needs_review"
+    upd = {**body.model_dump(exclude={"ai_assisted"}), "updated_at": utcnow()}
     push = None
     if body.status != old.get("status"):
         push = {"status_history": {"status": body.status, "by": user["name"], "at": utcnow(), "note": "edited"}}
         upd["reviewed_by"], upd["reviewed_at"] = user["name"], utcnow()
     await db.vocabulary.update_one({"vocab_id": vocab_id}, {"$set": upd, **({"$push": push} if push else {})})
+    await flag_changed_spelling(old, {**old, **upd})
     return public_entry(await db.vocabulary.find_one({"vocab_id": vocab_id}, {"_id": 0}))
 
 
@@ -205,6 +216,9 @@ async def delete_vocab(vocab_id: str, user=Depends(require_admin)):
         raise HTTPException(status_code=404, detail="Word not found")
     await db.lessons.update_many({}, {"$pull": {"vocab_ids": vocab_id}})
     await db.user_words.delete_many({"vocab_id": vocab_id})
+    files = await db.vocab_audio.distinct("file_id", {"vocab_id": vocab_id})
+    await db.files.update_many({"file_id": {"$in": files}}, {"$set": {"is_deleted": True}})
+    await db.vocab_audio.delete_many({"vocab_id": vocab_id})
     return {"ok": True}
 
 
@@ -322,6 +336,8 @@ def question_doc(body: QuestionIn) -> dict:
             raise HTTPException(status_code=400, detail="Add at least two options")
         if body.answer.strip() not in opts:
             raise HTTPException(status_code=400, detail="The correct answer must be one of the options")
+    if body.type == "listen_select" and body.lang == "sat":
+        raise HTTPException(status_code=400, detail="Santhali listening needs a verified native recording. Add the word's audio in Word audio instead.")
     if body.type == "listen_select" and not body.audio_text.strip():
         raise HTTPException(status_code=400, detail="Listening questions need the sentence to be spoken")
     expl = {"en": body.explanation_en, "bn": body.explanation_bn or body.explanation_en} if body.explanation_en.strip() else None
@@ -408,6 +424,18 @@ async def list_contributions(status: str = Query("pending", max_length=20), user
     return docs
 
 
+async def add_contributed_audio(c: dict, vocab_id: str):
+    word = await db.vocabulary.find_one({"vocab_id": vocab_id}, {"_id": 0})
+    await db.files.update_one({"file_id": c["audio_file_id"]}, {"$set": {"kind": "vocab_audio"}})
+    await db.vocab_audio.insert_one({
+        "audio_id": new_id("aud"), "vocab_id": vocab_id, "lang": "sat", "file_id": c["audio_file_id"], "source": "native_speaker",
+        "speaker": c.get("user_name") or "Community member", "region": c.get("region", ""), "status": "pending",
+        "santali": word.get("santali") or "", "roman": word.get("roman") or "", "text": word.get("santali") or "",
+        "note": "Community recording. Listen and verify the speaker is fluent.", "uploaded_by": c.get("user_name"),
+        "verified_by": None, "verified_at": None, "created_at": utcnow(), "updated_at": utcnow()})
+    await sync_word_audio(vocab_id)
+
+
 @router.post("/contributions/{cid}/review")
 async def review_contribution(cid: str, body: ReviewIn, user=Depends(require_admin)):
     c = await db.contributions.find_one({"contribution_id": cid}, {"_id": 0})
@@ -423,13 +451,13 @@ async def review_contribution(cid: str, body: ReviewIn, user=Depends(require_adm
             await db.vocabulary.insert_one({
                 "vocab_id": created_vocab, "santali": c["santali"], "roman": c["roman"], "english": c["english"],
                 "bengali": c["bengali"], "category": "culture" if not c.get("vocab_id") else "phrases", "difficulty": 1,
-                "picture": None, "image_file_id": None, "audio_file_id": c.get("audio_file_id"),
+                "picture": None, "image_file_id": None, "audio_file_id": None, "audio": EMPTY_AUDIO,
                 "example": {"santali": c.get("example", ""), "roman": "", "english": "", "bengali": ""},
                 "pronunciation_note": "", "region_note": c.get("region", ""), "status": "needs_review",
                 "source": "community", "source_note": f"Suggested by {c.get('user_name') or 'a learner'}",
                 "order": 999, "suggestions": [], "status_history": [hist], "created_at": utcnow(), "updated_at": utcnow()})
             if c.get("audio_file_id"):
-                await db.files.update_one({"file_id": c["audio_file_id"]}, {"$set": {"kind": "vocab_audio"}})
+                await add_contributed_audio(c, created_vocab)
         elif c.get("vocab_id"):
             upd = {"$set": {"status": "needs_review", "updated_at": utcnow()}, "$push": {
                 "suggestions": {"contribution_id": cid, "type": c["type"], "santali": c["santali"], "roman": c["roman"],
@@ -437,10 +465,9 @@ async def review_contribution(cid: str, body: ReviewIn, user=Depends(require_adm
                                 "region": c.get("region", ""), "note": c.get("note", ""), "by": c.get("user_name"),
                                 "approved_by": user["name"], "at": utcnow()},
                 "status_history": hist}}
-            if c["type"] == "audio" and c.get("audio_file_id"):
-                upd["$set"]["audio_file_id"] = c["audio_file_id"]
-                await db.files.update_one({"file_id": c["audio_file_id"]}, {"$set": {"kind": "vocab_audio"}})
             await db.vocabulary.update_one({"vocab_id": c["vocab_id"]}, upd)
+            if c["type"] == "audio" and c.get("audio_file_id"):
+                await add_contributed_audio(c, c["vocab_id"])
     await db.contributions.update_one({"contribution_id": cid}, {"$set": {
         "status": "approved" if body.action == "approve" else "rejected", "review_note": body.note,
         "reviewed_by": user["name"], "reviewed_at": utcnow(), "created_vocab_id": created_vocab}})

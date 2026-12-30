@@ -1,59 +1,40 @@
-import { fileUrl } from "./api";
+import { api, fileUrl } from "./api";
 
-let voices = [];
-const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
-function loadVoices() { voices = synth?.getVoices() || []; }
-if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+const aiCache = new Map();
+let active = null;
 
-const PREFS = { en: ["en-in", "en-gb", "en-us", "en"], bn: ["bn-in", "bn-bd", "bn"], sat: ["hi-in", "en-in", "en"] };
-
-function pickVoice(lang) {
-  for (const p of PREFS[lang] || PREFS.en) {
-    const v = voices.find((x) => (x.lang || "").replace("_", "-").toLowerCase().startsWith(p));
-    if (v) return v;
-  }
-  return null;
+export function claimPlayback(el) {
+  if (active && active !== el) active.pause();
+  active = el;
 }
-
-export const ttsSupported = () => !!synth;
-let current = null;
 
 export function stopAll() {
-  synth?.cancel();
-  if (current) { current.pause(); current = null; }
+  active?.pause();
 }
 
-export function speak({ text, lang = "en", rate = 1, onEnd }) {
-  if (!synth || !text) { onEnd?.(); return false; }
-  stopAll();
-  const u = new SpeechSynthesisUtterance(text);
-  const v = pickVoice(lang);
-  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === "bn" ? "bn-IN" : "en-IN";
-  u.rate = rate;
-  u.onend = () => onEnd?.();
-  u.onerror = () => onEnd?.();
-  synth.speak(u);
-  return true;
+export function aiVoiceUrl(text, lang) {
+  const key = `${lang}|${text}`;
+  if (!aiCache.has(key)) {
+    aiCache.set(key, api.post("/audio/tts", { text, lang })
+      .then((r) => fileUrl(r.data.file_id))
+      .catch((e) => { aiCache.delete(key); throw e; }));
+  }
+  return aiCache.get(key);
 }
 
-export function playUrl(url, { rate = 1, onEnd } = {}) {
-  stopAll();
-  const a = new Audio(url);
-  a.playbackRate = rate;
-  a.onended = () => onEnd?.();
-  a.onerror = () => onEnd?.();
-  current = a;
-  a.play().catch(() => onEnd?.());
-  return a;
+// Santhali plays only verified native-speaker recordings. English/Bengali: native recording first, else a labelled AI voice.
+export function audioPlan(spec) {
+  if (!spec || !spec.text) return { kind: "none" };
+  const variants = spec.variants || [];
+  if (variants.length) return { kind: "native", variants };
+  if (spec.lang === "sat") return { kind: "coming_soon" };
+  return { kind: "ai" };
 }
 
-// spec: { lang: 'sat'|'en'|'bn', text, roman, file_id }
-export function playAudioSpec(spec, { rate = 1, onEnd } = {}) {
-  if (!spec) return null;
-  if (spec.file_id) { playUrl(fileUrl(spec.file_id), { rate, onEnd }); return "recording"; }
-  if (spec.lang === "sat") { speak({ text: spec.roman || spec.text, lang: "sat", rate: rate * 0.85, onEnd }); return "approx"; }
-  speak({ text: spec.text, lang: spec.lang, rate, onEnd });
-  return "tts";
+export async function sourceUrl(spec, plan, idx = 0) {
+  if (plan.kind === "native") return fileUrl((plan.variants[idx] || plan.variants[0]).file_id);
+  if (plan.kind === "ai") return aiVoiceUrl(spec.text, spec.lang);
+  return null;
 }
 
 let ctx;

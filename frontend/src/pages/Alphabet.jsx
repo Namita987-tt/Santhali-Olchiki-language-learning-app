@@ -57,7 +57,8 @@ export default function Alphabet() {
           </div>
         </>)}
         <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900" data-testid="alphabet-review-note">
-          {t("Sounds use an approximate computer voice until fluent speakers record them.", "দক্ষ ভাষাভাষীরা রেকর্ড না করা পর্যন্ত আনুমানিক কম্পিউটার কণ্ঠ ব্যবহার করা হচ্ছে।")}
+          {t("Letter sounds are played only from verified recordings by fluent Santhali speakers. Until a letter is recorded, it shows “Santhali audio coming soon”.",
+            "অক্ষরের ধ্বনি শুধু দক্ষ সাঁওতালি ভাষাভাষীদের যাচাই করা রেকর্ডিং থেকে বাজানো হয়। রেকর্ড না হওয়া পর্যন্ত “সাঁওতালি অডিও শীঘ্রই আসছে” দেখাবে।")}
         </p>
       </>)}
       <WordDialog word={open} onClose={() => setOpen(null)} />

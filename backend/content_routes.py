@@ -217,7 +217,7 @@ async def get_conversation(cid: str):
 
 @router.get("/heritage")
 async def heritage():
-    articles = await db.heritage.find({}, {"_id": 0}).sort("order", 1).to_list(100)
+    articles = await db.heritage.find({"status": {"$in": ["published", None]}, "is_deleted": {"$ne": True}}, {"_id": 0}).sort("order", 1).to_list(100)
     culture = await db.vocabulary.find({"category": {"$in": ["culture", "greetings"]}, "santali": {"$nin": ["", None]},
                                         "status": LEARNER_VISIBLE}, {"_id": 0}).to_list(50)
     stats = {

@@ -53,7 +53,7 @@ export function PromptBlock({ ex }) {
         {p.text && (p.ask === "missing" ? <Masked text={p.text} lang={p.lang} />
           : <div className={cn("font-bold leading-snug text-stone-900", isQuestion ? "text-xl sm:text-2xl" : p.lang === "sat" ? scriptClass("sat", true) : "text-2xl sm:text-3xl", !isQuestion && scriptClass(p.lang))}
               data-testid="exercise-prompt-text">{p.text}</div>)}
-        {p.audio && <AudioButton spec={p.audio} testId="exercise-prompt-audio" showSlow={p.lang === "en"} />}
+        {p.audio && <AudioButton spec={p.audio} testId="exercise-prompt-audio" />}
       </>)}
       {canRoman && (
         <button onClick={() => setRoman(!roman)} className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-3 py-1 text-sm font-bold text-orange-700" data-testid="exercise-roman-toggle">

@@ -15,6 +15,9 @@ import Vocabulary from "@/pages/Vocabulary";
 import Profile from "@/pages/Profile";
 import Settings from "@/pages/Settings";
 import Alphabet from "@/pages/Alphabet";
+import Speaking from "@/pages/Speaking";
+import Heritage from "@/pages/Heritage";
+import Admin from "@/pages/Admin";
 import ComingSoon from "@/pages/ComingSoon";
 
 const guest = (el) => <GuestOnly>{el}</GuestOnly>;
@@ -42,10 +45,10 @@ function AppRouter() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/alphabet" element={<Alphabet />} />
         <Route path="/speak" element={soon("speak")} />
-        <Route path="/speaking" element={soon("speaking")} />
-        <Route path="/heritage" element={soon("heritage")} />
+        <Route path="/speaking" element={<Speaking />} />
+        <Route path="/heritage" element={<Heritage />} />
         <Route path="/contribute" element={soon("contribute")} />
-        <Route path="/admin/*" element={<AdminOnly>{soon("admin")}</AdminOnly>} />
+        <Route path="/admin/*" element={<AdminOnly><Admin /></AdminOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

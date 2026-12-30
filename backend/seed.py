@@ -593,6 +593,47 @@ def build_heritage():
     ]
 
 
+STORY_NOTE = "Educational introduction. Traditions vary by community and region; Santhali text and audio are added only after review by fluent speakers and community knowledge holders."
+HERITAGE_STORIES = [
+    {"article_id": "baha", "order": 1, "category": "Festival", "scene": "festival", "icon": "Sprout", "read_time": 3,
+     "title": L("Baha: A festival of flowers", ""), "summary": L("A story-inspired introduction to Baha and the arrival of spring.", ""),
+     "characters": ["Mina", "Biru", "Village friends"], "colors": ["green", "gold", "blue"],
+     "body": L("When spring arrives, flowers and new leaves transform the landscape. Baha is widely known as a Santhali flower festival, with observances and details that can differ between communities.\n\nIn this story, Mina and Biru join their neighbors as they prepare to welcome the season. They listen to elders, share time with their community, and learn that a festival is not only a celebration—it can also carry memory, respect, and a connection to the natural world.\n\nTraditions are not identical everywhere. Ask local community members how Baha is observed in their area.", "")},
+    {"article_id": "sohrai", "order": 2, "category": "Festival", "scene": "festival", "icon": "Drum", "read_time": 3,
+     "title": L("Sohrai: Giving thanks together", ""), "summary": L("A family story about harvest time, care for animals, and community.", ""),
+     "characters": ["Ayo", "Rani", "Grandparent"], "colors": ["gold", "green", "blue"],
+     "body": L("In this story, a family gathers after the harvest. They care for their animals, prepare their home, and share food and time with neighbors.\n\nSohrai is associated in many places with harvest, cattle, and household or community celebrations. The way it is celebrated varies across regions and families. The story's characters are fictional; they help introduce themes of gratitude, care, and togetherness without claiming that every community follows the same customs.\n\nWhat does harvest time mean to your family or community?", "")},
+    {"article_id": "hool", "order": 3, "category": "History", "scene": "hool", "icon": "Flame", "read_time": 4,
+     "title": L("The Hool uprising: A story of resistance", ""), "summary": L("Meet the leaders and learn why the 1855–56 uprising is remembered.", ""),
+     "characters": ["Sidhu Murmu", "Kanhu Murmu", "Community"], "colors": ["blue", "gold", "green"],
+     "body": L("In 1855, Santhal people rose in a major uprising against colonial rule and systems of exploitation, including abuses connected with moneylenders, landlords, and colonial authorities. The uprising continued into 1856 and is remembered as the Santhal Hool (also commonly called the Santhal rebellion).\n\nSidhu Murmu and Kanhu Murmu are among its best-known leaders. Other people, including Chand and Bhairav Murmu and the sisters Phulo and Jhano Murmu, are also remembered in accounts of the resistance.\n\nThis short introduction cannot tell every person's story or represent every historical account. Learn more from Santhali historians, community knowledge holders, and reliable historical sources. The animated figures in this app are educational illustrations, not portraits of the historical people.", ""),
+     "quiz": {"question": L("Which leaders are especially associated with the Santhal Hool uprising?", ""),
+              "options": ["Sido and Rupa", "Sidhu and Kanhu Murmu", "Birsa and Jatra"], "answer": 1,
+              "explain": L("Correct! Sidhu and Kanhu Murmu are among the best-known leaders.", "")}},
+    {"article_id": "generations", "order": 4, "category": "Community", "scene": "community", "icon": "BookHeart", "read_time": 2,
+     "title": L("Stories shared across generations", ""), "summary": L("A young learner listens, asks questions, and records a family story.", ""),
+     "characters": ["Learner", "Storyteller", "Family"], "colors": ["green", "blue", "gold"],
+     "body": L("A learner sits with an elder and asks about a story from their community. The elder shares what they remember, and the learner listens carefully before writing anything down.\n\nStories may have different versions. A respectful learner asks permission, credits the storyteller, and checks whether a story is appropriate to share publicly. Some knowledge is meant to stay within a family or community.\n\nUse this app as a starting point for learning—not as a replacement for listening to Santhali speakers and knowledge holders.", "")},
+]
+ARTICLE_EXTRAS = {
+    "ol_chiki": {"category": "Language", "scene": "language", "glyph": "ᱚᱞ ᱪᱤᱠᱤ", "read_time": 2, "order": 5},
+    "santali_language": {"category": "Language", "scene": "language", "glyph": "ᱥᱟᱱᱛᱟᱲᱤ", "read_time": 2, "order": 6},
+    "greetings": {"category": "Language", "scene": "language", "glyph": "ᱡᱚᱦᱟᱨ", "read_time": 1, "order": 7},
+    "preserve": {"category": "Language", "scene": "language", "read_time": 2, "order": 8},
+    "stories": {"category": "Community", "scene": "community", "read_time": 1, "order": 9,
+                "characters": ["Elder", "Learner", "Child"], "colors": ["gold", "green", "blue"]},
+}
+
+
+async def seed_heritage_stories():
+    for s in HERITAGE_STORIES:
+        await db.heritage.update_one({"article_id": s["article_id"]},
+                                     {"$setOnInsert": {**s, "sources": [], "note": STORY_NOTE, "created_at": utcnow()}}, upsert=True)
+    for aid, extra in ARTICLE_EXTRAS.items():
+        await db.heritage.update_one({"article_id": aid, "category": {"$exists": False}}, {"$set": extra})
+    await db.heritage.update_many({"status": {"$exists": False}}, {"$set": {"status": "published"}})
+
+
 async def seed_all():
     if await db.meta.find_one({"key": SEED_KEY}):
         return

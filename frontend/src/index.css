@@ -120,7 +120,24 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* Heritage scene figures */
+.heritage-figure { --shirt: #bd6443; position: relative; z-index: 1; width: 58px; height: 115px; animation: heritage-bob 2.8s ease-in-out infinite; }
+.heritage-figure:nth-of-type(2) { animation-delay: .35s; }
+.heritage-figure:nth-of-type(3) { animation-delay: .7s; }
+.heritage-figure.blue { --shirt: #447a8b; }
+.heritage-figure.gold { --shirt: #bd8a2e; }
+.heritage-figure.green { --shirt: #52794f; }
+.heritage-figure .hf-head { position: absolute; top: 3px; left: 15px; width: 29px; height: 31px; border-radius: 50%; background: #9a6245; box-shadow: inset 0 7px 0 #29251f; }
+.heritage-figure .hf-body { position: absolute; top: 35px; left: 10px; width: 39px; height: 49px; border-radius: 13px 13px 8px 8px; background: var(--shirt); }
+.heritage-figure .hf-body::before, .heritage-figure .hf-body::after { content: ""; position: absolute; top: 9px; width: 10px; height: 37px; border-radius: 8px; background: #9a6245; }
+.heritage-figure .hf-body::before { left: -7px; transform: rotate(14deg); }
+.heritage-figure .hf-body::after { right: -7px; transform: rotate(-14deg); }
+.heritage-figure .hf-legs { position: absolute; top: 80px; left: 17px; width: 10px; height: 29px; border-radius: 5px; background: #4a3a2d; box-shadow: 17px 0 #4a3a2d; }
+.heritage-scene::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -68px; height: 125px; border-radius: 50%; background: rgba(76, 115, 69, .35); }
+@keyframes heritage-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(1deg); } }
+
 @media (prefers-reduced-motion: reduce) {
+    .heritage-figure { animation: none !important; }
     .char-float, .node-current, .rec-live, .stagger > *, .rise-in, .anim-pop { animation: none !important; }
 }
 

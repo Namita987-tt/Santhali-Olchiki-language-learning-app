@@ -11,9 +11,12 @@ def txt(e: dict, lang: str) -> str:
 
 
 def audio_for(e: dict, target: str) -> dict:
-    if target == "sat":
-        return {"lang": "sat", "text": e.get("santali"), "roman": e.get("roman"), "file_id": e.get("audio_file_id")}
-    return {"lang": "en", "text": e.get("english"), "file_id": e.get("audio_file_id_en")}
+    return {"lang": target, "text": txt(e, target), "roman": e.get("roman") if target == "sat" else None,
+            "vocab_id": e.get("vocab_id"), "variants": (e.get("audio") or {}).get(target) or []}
+
+
+def has_native_sat(e: dict) -> bool:
+    return bool((e.get("audio") or {}).get("sat"))
 
 
 def explain(e: dict, target: str, alphabet: bool = False) -> dict:
@@ -43,7 +46,7 @@ def make_options(correct: str, distractors: list, lang: str, rng, n: int = 4):
 
 def public_entry(e: dict) -> dict:
     keys = ("vocab_id", "santali", "roman", "english", "bengali", "category", "picture", "image_file_id",
-            "audio_file_id", "example", "pronunciation_note", "status", "region_note", "difficulty")
+            "audio_file_id", "audio", "example", "pronunciation_note", "status", "region_note", "difficulty")
     return {k: e.get(k) for k in keys}
 
 
@@ -119,6 +122,8 @@ class Gen:
         return self._choice("mcq", e, prompt, self.tgt(e), self.target, self.tgt)
 
     def listen(self, e):
+        if self.target == "sat" and not has_native_sat(e):
+            return None
         return self._choice("listen_select", e, {"audio": audio_for(e, self.target), "ask": "listen"},
                             self.tgt(e), self.target, self.tgt, "piku")
 
@@ -247,7 +252,8 @@ def question_ex(q: dict, g: Gen) -> dict:
     base = {"id": g._id(), "type": t, "character": "marang", "question_id": q["question_id"], "vocab_ids": [],
             "prompt": {"text": q.get("prompt", ""), "lang": lang, "sub": q.get("prompt_translation") or {},
                        "passage": q.get("passage"), "passage_translation": q.get("passage_translation"),
-                       "audio": {"lang": lang, "text": q["audio_text"]} if q.get("audio_text") else None,
+                       "audio": {"lang": lang, "text": q["audio_text"], "variants": []}
+                       if q.get("audio_text") and lang != "sat" else None,
                        "ask": "question"},
             "explanation": q.get("explanation") or {"en": f"The correct answer is “{ans}”.",
                                                     "bn": f"সঠিক উত্তর: “{ans}”।"}}
@@ -301,7 +307,7 @@ def build_lesson(lesson, entries, questions, target, known, pool, seen, rng) -> 
         ex = g.conversation(a, b) if a and b else None
         if ex:
             body.append(ex)
-    qs = [question_ex(q, g) for q in questions]
+    qs = [question_ex(q, g) for q in questions if not (q["type"] == "listen_select" and q.get("lang") == "sat")]
     rng.shuffle(qs)
     return head + body + qs
 

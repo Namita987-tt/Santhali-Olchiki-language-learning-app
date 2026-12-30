@@ -7,8 +7,10 @@ import { fileUrl } from "@/lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export const satAudio = (w) => (w?.santali ? { lang: "sat", text: w.santali, roman: w.roman, file_id: w.audio_file_id } : null);
-export const enAudio = (w) => (w?.english ? { lang: "en", text: w.english } : null);
+const spec = (w, lang, field) => (w?.[field] ? { lang, text: w[field], roman: lang === "sat" ? w.roman : null, vocab_id: w.vocab_id, variants: w.audio?.[lang] || [] } : null);
+export const satAudio = (w) => spec(w, "sat", "santali");
+export const enAudio = (w) => spec(w, "en", "english");
+export const bnAudio = (w) => spec(w, "bn", "bengali");
 
 export function Picture({ word, className }) {
   if (word?.image_file_id) return <img src={fileUrl(word.image_file_id)} alt={word.english} loading="lazy" className={cn("h-14 w-14 rounded-xl object-cover", className)} />;
@@ -70,7 +72,7 @@ export function WordCard({ word, favourite, onToggleFav, onOpen, headword = "san
       </div>
       <div className="mt-auto flex items-center justify-between">
         <StatusBadge status={word.status} testId={`word-status-${word.vocab_id}`} />
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           {word.santali && <AudioButton spec={satAudio(word)} size="sm" testId={`word-audio-sat-${word.vocab_id}`} />}
           <AudioButton spec={enAudio(word)} size="sm" testId={`word-audio-en-${word.vocab_id}`} />
         </div>
@@ -92,9 +94,13 @@ export function WordDialog({ word, onClose }) {
               <span className="text-xs capitalize text-stone-500">{word.category}</span></DialogDescription>
           </DialogHeader>
           <WordLines word={word} big />
-          <div className="flex flex-wrap items-center gap-3">
-            {word.santali && <span className="flex items-center gap-2 text-sm font-semibold text-stone-600"><AudioButton spec={satAudio(word)} showSlow testId="dialog-audio-sat" /> Santhali</span>}
-            <span className="flex items-center gap-2 text-sm font-semibold text-stone-600"><AudioButton spec={enAudio(word)} showSlow testId="dialog-audio-en" /> English</span>
+          <div className="grid gap-2.5 rounded-2xl bg-stone-50 p-3" data-testid="dialog-audio-section">
+            {[["Santhali", satAudio(word), "sat"], ["English", enAudio(word), "en"], ["বাংলা", bnAudio(word), "bn"]].map(([label, s, k]) => s && (
+              <div key={k} className="flex flex-wrap items-center gap-3">
+                <span className="w-16 shrink-0 text-[11px] font-bold uppercase tracking-wider text-stone-400">{label}</span>
+                <AudioButton spec={s} size="sm" showSlow testId={`dialog-audio-${k}`} />
+              </div>
+            ))}
           </div>
           {word.status !== "verified" && word.santali && (
             <p className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900" data-testid="dialog-review-note">

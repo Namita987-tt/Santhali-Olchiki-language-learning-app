@@ -18,6 +18,8 @@ import Alphabet from "@/pages/Alphabet";
 import Speaking from "@/pages/Speaking";
 import Heritage from "@/pages/Heritage";
 import Admin from "@/pages/Admin";
+import SpeakJili from "@/pages/SpeakJili";
+import ConversationPlayer from "@/pages/ConversationPlayer";
 import ComingSoon from "@/pages/ComingSoon";
 
 const guest = (el) => <GuestOnly>{el}</GuestOnly>;
@@ -37,6 +39,7 @@ function AppRouter() {
       <Route path="/onboarding" element={<Protected allowNotOnboarded><Onboarding /></Protected>} />
       <Route path="/lesson/:lessonId" element={<Protected><LessonPlayer /></Protected>} />
       <Route path="/practice/:mode" element={<Protected><LessonPlayer /></Protected>} />
+      <Route path="/speak/:cid" element={<Protected><ConversationPlayer /></Protected>} />
       <Route element={<Protected><AppShell /></Protected>}>
         <Route path="/home" element={<Home />} />
         <Route path="/learn" element={<Learn />} />
@@ -44,7 +47,7 @@ function AppRouter() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/alphabet" element={<Alphabet />} />
-        <Route path="/speak" element={soon("speak")} />
+        <Route path="/speak" element={<SpeakJili />} />
         <Route path="/speaking" element={<Speaking />} />
         <Route path="/heritage" element={<Heritage />} />
         <Route path="/contribute" element={soon("contribute")} />

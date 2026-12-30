@@ -21,7 +21,9 @@ Mobile-friendly, Duolingo-style platform to learn Santhali (Ol Chiki) and Englis
 - 2026-12-30: Admin "Word audio" tab (/admin/audio): per-language (Santhali/English/Bengali) list, search, filters (no verified audio / waiting / verified), add recording (record in browser or file) with native-speaker confirmation + optional verify-now, replace, verify/reject, edit region/speaker, delete. Learners hear only verified recordings.
 - 2026-12-30: Bengali story support: "Missing Bengali" filter + "Bengali ✓" marker in admin stories, Bengali checklist in story editor (EN left / BN right), heritage page shows "বাংলা সংস্করণ শীঘ্রই আসছে" for Bengali readers when a story has no Bengali yet.
 
+- 2026-12-30: Speak with Jili: /speak scene list (Santhali/English toggle, scenario icons, done ticks, 'being checked' chip for needs_review) + /speak/:cid chat player (Jili lines auto-reveal, shuffled reply choices, wrong-answer feedback, first-try scoring, hide/show meanings, English lines with labelled AI voice, Santhali 'audio coming soon' note, completion XP + confetti, talk again).
+
 ## Backlog (do one by one, user wants minimal credit use)
 - P0: Admin tabs: Words (verify + AI helper), Contributions review, Lessons/questions, Users.
-- P1: Speak with Jili scripted role-play UI (/speak), Contribute page (/contribute), Ask Jili chat UI (/ask).
+- P1: Contribute page (/contribute), Ask Jili chat UI (/ask), admin conversation editor.
 - P2: Offline lesson fallback (PWA), full testing-agent e2e run.

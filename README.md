@@ -42,7 +42,31 @@ Technologies and tools used in the project will be documented as development pro
 
 ## 📸 Project Preview
 
-Screenshots of the current development version will be added here.
+Screenshots of the current development version will be added here. 
+## 📸 Application Screenshots
+
+The following screenshots showcase different parts of Johar Language, including its interface, learning experience, and application features.
+
+### 1. Application Interface
+![Application Interface](<Screenshot 2026-12-31 003127.png>)
+
+### 2. Learning Experience
+![Learning Experience](<Screenshot 2026-12-31 003224.png>)
+
+### 3. Language Learning Features
+![Language Learning Features](<Screenshot 2026-12-31 003354.png>)
+
+### 4. Interactive Learning
+![Interactive Learning](<Screenshot 2026-12-31 003452.png>)
+
+### 5. Application Features
+![Application Features](<Screenshot 2026-12-31 003544.png>)
+
+### 6. User Experience
+![User Experience](<Screenshot 2026-12-31 003627.png>)
+
+### 7. Additional Application View
+![Additional Application View](<Screenshot 2026-12-31 003714.png>)
 
 ## 💡 Why I Started This Project
 
